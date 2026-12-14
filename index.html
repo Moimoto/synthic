@@ -235,7 +235,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
   <label class="chk"><input type="checkbox" id="fill" checked> <span class="tx">Pause under breaket hver 8. takt<small>Synthen spiller ingen nye toner på siste slag hver 8. takt, der Trommis spiller break.</small></span></label>
   <label class="chk"><input type="checkbox" id="click"> <span class="tx">Klikk på slagene<small>Et lavt klikk som hjelper deg å holde takten når det ikke er trommer.</small></span></label>
   <h3 class="grp">Slutt</h3>
-  <label class="chk"><input type="checkbox" id="autostop" checked> <span class="tx">Stopp når jeg slutter å spille<small>Mikrofonen lytter etter gitaren. Blir det stille, avslutter synthen med en siste akkord.</small></span></label>
+  <label class="chk"><input type="checkbox" id="autostop" checked> <span class="tx">Stopp når jeg slutter å spille<small>Mikrofonen lytter etter gitaren. Har den hørt deg spille og det så blir stille, avslutter synthen med en siste akkord.</small></span></label>
   <label class="sub" id="stopsub">Takter den venter før den avslutter <input type="range" id="stopbars" class="fill" min="0" max="8" step="1" value="1">
     <span class="sc" id="stopsc" aria-hidden="true"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i></span></label>
 </div>
@@ -328,7 +328,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
     <li><b>Lyd:</b> Flate, strykere, orgel, elpiano, pluck eller supersaw, klang og romklang.</li>
     <li><b>Innstillinger:</b> Volum, mikrofon og skjerm.</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">v. 0.006</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">v. 0.007</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Spilling"><svg viewBox="0 0 24 24"><ellipse cx="6" cy="18" rx="2.8" ry="2.3" fill="currentColor"/><ellipse cx="17" cy="16" rx="2.8" ry="2.3" fill="currentColor"/><path d="M8.7 18V6l11-2.5V16"/></svg><span>Spilling</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -701,7 +701,7 @@ function tick(){
     const barLen=4*60/bpm;
     const atBar=step%(STY[style].half?8:16)===0;
     if(!outro&&atBar&&outroReq){outro={n:0,manual:true};outroReq=false;setArmed(false)}
-    if(!outro&&atBar&&listening&&$('autostop').checked&&nextT-lastGuitar>=(stopBars-1)*barLen+30/bpm)outro={n:0};
+    if(!outro&&atBar&&listening&&gHeard&&$('autostop').checked&&nextT-lastGuitar>=(stopBars-1)*barLen+30/bpm)outro={n:0};
     if(outro&&!outro.manual&&nextT-lastGuitar<60/bpm)outro=null;
     if(outro&&outro.n>=16){outroEnd(nextT);outro=null;playing=false;onsets=[];setTimeout(()=>{autoMicOff();ui()},0);break}
     {const P=STY[style],spb=P.half?2:4;if(step%spb===0){const ab=bar*(P.half?8:4)+step/spb;if(ab%2===0){const s=ab/2;slotStart[s]=nextT;delete slotStart[s-48];
@@ -738,7 +738,7 @@ function route(bg){
   if(!msd||!outComp||bg===routedBg)return;routedBg=bg;
   try{if(bg){outComp.connect(msd);outComp.disconnect(ctx.destination)}else{outComp.connect(ctx.destination);outComp.disconnect(msd)}}catch(e){}
 }
-document.addEventListener('pointerdown',()=>{initAudio();bgPrepare();if(bgEl&&bgEl.paused)bgEl.play().catch(()=>{})},true);
+document.addEventListener('pointerdown',()=>{initAudio();bgPrepare();if(ctx&&playing)lastGuitar=Math.max(lastGuitar,ctx.currentTime);if(bgEl&&bgEl.paused)bgEl.play().catch(()=>{})},true);
 document.addEventListener('visibilitychange',()=>{
   const hidden=document.visibilityState==='hidden';
   if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
@@ -756,7 +756,7 @@ function startDrums(anchor,fromMic){
   // started by hand (play / Tap beat) with "stop when I stop playing" on: listen only to notice when you stop
   // started with the mic (four strums): learn the round now. Started with play or Tap beat: play at once,
   // in the round learned before (from its first chord), or in the key until a round is learned
-  slotStart={};learn=null;pendLearn=false;progL0=0;if(hmode==='laer'&&fromMic)startLearn(0);
+  gHeard=!!fromMic;slotStart={};learn=null;pendLearn=false;progL0=0;if(hmode==='laer'&&fromMic)startLearn(0);
   if(!listening&&($('autostop').checked||(hmode!=='folg'&&$('autokey').checked))){micAuto=true;start()}
   ui();
 }
@@ -801,7 +801,7 @@ function estimate(){
   else{pend=cand;pendN=1}
 }
 
-let lastGuitar=0;
+let lastGuitar=0,gHeard=false; // gHeard: the guitar has been heard since this start
 // Our own drums leak from the speaker into the mic at a fixed delay after each hit.
 // Learn that delay (it is far more regular than a human strum) and ignore hits there.
 let leak=[],leakD=null;
@@ -889,7 +889,7 @@ function presence(){
   const tl=on?Math.pow(Math.max(0,Math.min(1,(edb-(top-range))/range)),1.2):0;gLv+=(tl-gLv)*.5;
   gFloor=floor;
   // six bars, one per frequency band (low to high, like six strings); only while the guitar is heard
-  if(guitarOn)lastGuitar=ctx.currentTime;
+  if(guitarOn){lastGuitar=ctx.currentTime;if(playing)gHeard=true}
   // Which notes sound (chroma), with our own bass taken out: the guitar's chord decides the bass note
   if(loud&&on){const fr=new Float32Array(12);let tot=0;const kk=0;
     for(let i=Math.round(150/bw);i<Math.round(1000/bw);i++){let q=Math.pow(10,gbuf[i]/10);
@@ -1303,7 +1303,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=6;
+const APPV=7;
 async function checkUpdate(){
   try{const ac=new AbortController();setTimeout(()=>ac.abort(),6000);const r=await fetch('./?nocache='+Date.now(),{cache:'no-store',signal:ac.signal});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
@@ -1318,10 +1318,14 @@ async function checkUpdate(){
 checkUpdate();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 
+let wdT=0;
 function frame(){
   $('bpm').textContent=Math.round(bpm);
   if(!sliding&&+ts.value!==Math.round(bpm))ts.value=Math.round(bpm);
   const nowp=performance.now();
+  if(playing&&ctx&&ctx.state!=='running'){if(!wdT){wdT=nowp;ctx.resume().catch(()=>{})}
+    else if(nowp-wdT>2500){wdT=0;playing=false;outro=null;outroReq=false;setArmed(false);autoMicOff();ui();toast('Telefonen stoppet lyden. Trykk play for å starte igjen.')}}
+  else wdT=0;
   drawGtr(nowp);
   const db=10*Math.log10(level+1e-10);
   $('lvl').style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
