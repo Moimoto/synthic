@@ -232,7 +232,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
   <label>Tonelengde <input type="range" id="len" min="0" max="1" step=".01" value=".5"><span class="ends"><i>Korte og stramme</i><i>Lange og myke</i></span><small class="hint">I midten spiller hver stil som den er laget.</small></label>
   <div class="rgrp"><span>Arpeggio</span><div class="chips" id="arpdir"></div><small class="hint">Rekkefølgen akkordens toner spilles i.</small></div>
   <label class="chk"><input type="checkbox" id="follow"> <span class="tx">Synthen følger tempoet mitt<small>Spiller du fortere eller saktere, justerer synthen seg. Krever mikrofonen.</small></span></label>
-  <label class="chk"><input type="checkbox" id="fill" checked> <span class="tx">Break hver 8. takt<small>En kort løype opp mot første slag i neste takt, på samme sted som breakene i Trommis og Bassa.</small></span></label>
+  <label class="chk"><input type="checkbox" id="fill" checked> <span class="tx">Pause under breaket hver 8. takt<small>Synthen spiller ingen nye toner på siste slag hver 8. takt, der Trommis spiller break.</small></span></label>
   <label class="chk"><input type="checkbox" id="click"> <span class="tx">Klikk på slagene<small>Et lavt klikk som hjelper deg å holde takten når det ikke er trommer.</small></span></label>
   <h3 class="grp">Slutt</h3>
   <label class="chk"><input type="checkbox" id="autostop" checked> <span class="tx">Stopp når jeg slutter å spille<small>Mikrofonen lytter etter gitaren. Blir det stille, avslutter synthen med en siste akkord.</small></span></label>
@@ -311,7 +311,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
     <li>Bytt stil med pilene ‹ › eller ved å sveipe sideveis på stilnavnet. Stilene er de samme som i Trommis og Bassa.</li>
     <li><b>Flate:</b> en akkord som klinger. Prikkene er når den slås an.</li>
     <li><b>Arpeggio:</b> akkordens toner én og én. Prikkene er når en tone spilles.</li>
-    <li><b>Stikk:</b> korte akkordslag, som i funk og disco.</li>
+    <li><b>Stikk:</b> korte akkordslag. Stilene bruker dem ikke, men du kan dra opp på hjulet for å legge dem til.</li>
     <li>Dra opp på et hjul for flere slag og ned for færre. Trykk på en prikk for å slå den av eller på. Trykk i midten for å flytte slagene ett steg.</li>
     <li>Et hjul uten slag er dempet. Dra opp på det, eller trykk på knappen under, for å slå det på.</li>
     <li>Endrer du et mønster, lagres det som stilen «My Beat».</li>
@@ -327,7 +327,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
     <li><b>Lyd:</b> Flate, strykere, orgel, elpiano, pluck eller supersaw, klang og romklang.</li>
     <li><b>Innstillinger:</b> Volum, mikrofon og skjerm.</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">v. 0.004</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">v. 0.005</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Spilling"><svg viewBox="0 0 24 24"><ellipse cx="6" cy="18" rx="2.8" ry="2.3" fill="currentColor"/><ellipse cx="17" cy="16" rx="2.8" ry="2.3" fill="currentColor"/><path d="M8.7 18V6l11-2.5V16"/></svg><span>Spilling</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -337,25 +337,25 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
 {
 const $=id=>document.getElementById(id);
 const STY={
-  // P = pad (held chord), A = arpeggio (one chord note at a time), S = stab (short chord).
-  // Each part sits with the matching Trommis beat and Bassa line. kit = the style's natural sound.
-  rock:{n:'Rock',P:'X.......X.......',kit:'orgel',len:.95},
-  pop:{n:'Pop',P:'X...............',A:'x..x..x.x..x..x.',kit:'flate',len:.9},
-  funk:{n:'Funk',S:'..x..x.x..x...x.',kit:'elpiano',len:.4},
-  halv:{n:'Half-time',P:'X...............',A:'..........x.x...',kit:'strykere',len:1},
-  disco:{n:'Disco',P:'X...............',S:'..x...x...x...x.',kit:'strykere',len:.5},
-  ballade:{n:'Ballad',P:'X.......X.......',A:'x.x.x.x.x.x.x.x.',kit:'elpiano',len:1},
-  country:{n:'Country',S:'....x.......x...',kit:'orgel',len:.6},
-  train:{n:'March',S:'x...x...x...x...',kit:'orgel',len:.5},
-  folk:{n:'Folk',P:'X.......X.......',kit:'strykere',len:1},
-  latin:{n:'Son',A:'x.xx.x.xx.xx.x.x',half:true,kit:'elpiano',len:.7},
-  edm:{n:'EDM',S:'..X...X...X...X.',kit:'supersaw',len:.6},
-  elektronika:{n:'Electronica',A:'x.xxx.x.x.xxx.x.',kit:'pluck',sw:.08,len:.6},
-  punk:{n:'Punk',P:'X.......X.......',kit:'supersaw',len:.9},
-  indie:{n:'Indie rock',P:'X...............',A:'x.x.x.x.x.x.x.x.',kit:'flate',len:.85},
-  bossa:{n:'Bossa nova',S:'x..x..x...x..x..',half:true,kit:'elpiano',nofill:true,len:.7},
-  salsa:{n:'Salsa',A:'x.xx.xx.x.xx.xx.',half:true,kit:'elpiano',len:.7},
-  rap:{n:'Rap',P:'X...............',A:'x..x..x.....x...',kit:'pluck',sw:.16,len:.9}
+  // P = pad (held chord), A = arpeggiator (the chord's notes one at a time), S = stab (short chord, empty by default).
+  // Neutral parts: a long pad that fills out under the guitar, or a steady arpeggio in 8ths or 16ths. kit = sound.
+  rock:{n:'Rock',P:'X...............',kit:'flate',len:1},
+  pop:{n:'Pop',P:'X...............',A:'x.x.x.x.x.x.x.x.',kit:'flate',len:1},
+  funk:{n:'Funk',A:'xxxxxxxxxxxxxxxx',kit:'pluck',len:.8},
+  halv:{n:'Half-time',P:'X...............',kit:'strykere',len:1},
+  disco:{n:'Disco',P:'X...............',A:'x.x.x.x.x.x.x.x.',kit:'strykere',len:1},
+  ballade:{n:'Ballad',P:'X...............',kit:'strykere',len:1},
+  country:{n:'Country',P:'X...............',kit:'orgel',len:1},
+  train:{n:'March',A:'x.x.x.x.x.x.x.x.',kit:'pluck',len:.8},
+  folk:{n:'Folk',P:'X...............',kit:'strykere',len:1},
+  latin:{n:'Son',A:'x.x.x.x.x.x.x.x.',half:true,kit:'pluck',len:.8},
+  edm:{n:'EDM',P:'X...............',A:'xxxxxxxxxxxxxxxx',kit:'pluck',len:1},
+  elektronika:{n:'Electronica',A:'xxxxxxxxxxxxxxxx',kit:'pluck',sw:.08,len:.8},
+  punk:{n:'Punk',P:'X...............',kit:'supersaw',len:1},
+  indie:{n:'Indie rock',P:'X...............',A:'x.x.x.x.x.x.x.x.',kit:'flate',len:1},
+  bossa:{n:'Bossa nova',P:'X.......X.......',half:true,kit:'elpiano',len:1},
+  salsa:{n:'Salsa',A:'x.x.x.x.x.x.x.x.',half:true,kit:'pluck',len:.8},
+  rap:{n:'Rap',P:'X...............',kit:'flate',sw:.16,len:1}
 };
 const VEL={X:1,x:.8,g:.35};
 let style='rock',bpm=100,vol=.8,sens=.55;
@@ -675,10 +675,9 @@ function play(i,t){
   harmonyAt(i,P);
   // while learning the round the synth is silent and only counts the beats
   if(learn){if(!$('click').checked&&i%(P.half?2:4)===0)clickTick(t,i===0);if(held.length)letGo(t);return}
-  // a short rising run on the last beat of every 8th bar, into the next "1"
+  // no new notes on the last beat of every 8th bar, while the drums play their break
   if($('fill').checked&&!P.nofill&&bar%8===7&&i>=12){
-    const n=chordNotes();voice(t,n[i-12]+12,j(.7+(i-12)*.07),sp*.9,'pluck');
-    flashes.push([t,'A',i]);if(flashes.length>16)flashes.shift();wev(1,t,.8);hits.push(t);return}
+    return}
   // a held pad follows a chord change at once, even between its own hits
   if(held.length&&heldRoot!==root+rootQ&&!muted.P&&/[Xx]/.test(P.P||'')){const d=stepsIn(P.P,i)*sp*lenOf(P);synthHit('P',t,.7,Math.min(8*60/bpm,d),P)}
   for(const k of ['P','A','S']){if(muted[k])continue;const c=(P[k]||'')[i];if(!VEL[c])continue;
@@ -1301,7 +1300,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=4;
+const APPV=5;
 async function checkUpdate(){
   try{const ac=new AbortController();setTimeout(()=>ac.abort(),6000);const r=await fetch('./?nocache='+Date.now(),{cache:'no-store',signal:ac.signal});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
